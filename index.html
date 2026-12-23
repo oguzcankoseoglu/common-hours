@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Common Hours · Meeting planner</title>
+  <meta name="description" content="Find meeting times across time zones, compare local working hours and save a calendar event. All calculations run in your browser." />
+  <meta name="theme-color" content="#f6f5f0" />
+  <base href="./" />
+  <link rel="icon" href="mark.svg" type="image/svg+xml" />
+  <link href="_framework/dotnet.hsdgxj04hf.js" rel="preload" as="script" fetchpriority="high" crossorigin="anonymous" integrity="sha256-0ZaZcfAokioluvHa1+Dcu2xfSmWCiBLI8IuQ+BaKx28=" />
+  <link rel="stylesheet" href="css/app.css" />
+  <script type="importmap">{
+  "imports": {
+    "./_framework/blazor.webassembly.js": "./_framework/blazor.webassembly.sqtsbfbg9z.js",
+    "./_framework/dotnet.js": "./_framework/dotnet.hsdgxj04hf.js",
+    "./_framework/dotnet.native.js": "./_framework/dotnet.native.bbiwzaak48.js",
+    "./_framework/dotnet.runtime.js": "./_framework/dotnet.runtime.l54crp4aof.js"
+  },
+  "scopes": {},
+  "integrity": {
+    "./_framework/blazor.webassembly.js": "sha256-bENDTeVDygKcWY0OWLqeiW3G77gsr9+HwOycG+C0gYA=",
+    "./_framework/blazor.webassembly.sqtsbfbg9z.js": "sha256-bENDTeVDygKcWY0OWLqeiW3G77gsr9+HwOycG+C0gYA=",
+    "./_framework/dotnet.hsdgxj04hf.js": "sha256-0ZaZcfAokioluvHa1+Dcu2xfSmWCiBLI8IuQ+BaKx28=",
+    "./_framework/dotnet.js": "sha256-0ZaZcfAokioluvHa1+Dcu2xfSmWCiBLI8IuQ+BaKx28=",
+    "./_framework/dotnet.native.bbiwzaak48.js": "sha256-SdDlvEu8c0iHGxmLq87F729/b/ZV4MXsRiYPEBeHugI=",
+    "./_framework/dotnet.native.js": "sha256-SdDlvEu8c0iHGxmLq87F729/b/ZV4MXsRiYPEBeHugI=",
+    "./_framework/dotnet.runtime.js": "sha256-CV91s0qrgeRX6YQJtZMc3TAjlZUHYJFvXPEmv2nIgjE=",
+    "./_framework/dotnet.runtime.l54crp4aof.js": "sha256-CV91s0qrgeRX6YQJtZMc3TAjlZUHYJFvXPEmv2nIgjE="
+  }
+}</script>
+</head>
+<body>
+  <div id="app">
+    <main class="boot" role="status">
+      <img width="56" alt="" src="mark.svg" />
+      <h1>Common Hours</h1>
+      <p>Loading time zones…</p>
+      <div class="progress"></div>
+      <noscript>Enable JavaScript and WebAssembly to run the planner.</noscript>
+    </main>
+  </div>
+  <div id="blazor-error-ui" role="alert">
+    The planner could not continue. <a href="./">Reload</a>
+    <button class="dismiss" aria-label="Dismiss">×</button>
+  </div>
+  <script src="planner.js"></script>
+  <script src="_framework/blazor.webassembly.sqtsbfbg9z.js"></script>
+</body>
+</html>
