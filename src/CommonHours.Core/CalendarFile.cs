@@ -9,7 +9,7 @@ public static class CalendarFile
     public static string Render(Slot slot, string title, DateTimeOffset created, Guid id)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(title);
-        if (title.Length > 120 || title.Any(char.IsControl))
+        if (title.Length > 120 || title.Any(InvalidTitleCharacter))
             throw new ArgumentException("Use a single-line title of at most 120 characters.", nameof(title));
 
         var escaped = title.Trim().Replace("\\", "\\\\").Replace(",", "\\,").Replace(";", "\\;");
@@ -27,6 +27,11 @@ public static class CalendarFile
             "END:VEVENT",
             "END:VCALENDAR", "");
     }
+
+    // A title remains one logical line. Keep international scripts, emoji and
+    // normal right-to-left text while rejecting explicit bidi overrides.
+    private static bool InvalidTitleCharacter(char c) => char.IsControl(c) ||
+        c is '\u2028' or '\u2029' or >= '\u202A' and <= '\u202E' or >= '\u2066' and <= '\u2069';
 
     private static string Stamp(DateTimeOffset date) =>
         date.UtcDateTime.ToString("yyyyMMdd'T'HHmmss'Z'", CultureInfo.InvariantCulture);

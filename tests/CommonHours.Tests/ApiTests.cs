@@ -73,12 +73,44 @@ public sealed class ApiTests(WebApplicationFactory<Program> host) : IClassFixtur
     [InlineData(null, "Review")]
     [InlineData(1, "Meeting\r\nATTENDEE:example")]
     [InlineData(0, " ")]
+    [InlineData(0, "Two\u2028lines")]
+    [InlineData(0, "Meeting\u202Etitle")]
     public async Task Calendar_rejects_nonexistent_slots_and_invalid_event_titles(int? index, string title)
     {
         using var client = host.CreateClient();
         using var response = await client.PostAsJsonAsync("/api/v1/calendar", new { plan = Request(), slotIndex = index, title });
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType!.MediaType);
+    }
+
+    [Theory]
+    [InlineData("durationMinutes")]
+    [InlineData("unlisted")]
+    public async Task Duplicate_and_unknown_JSON_fields_are_rejected(string field)
+    {
+        var request = JsonSerializer.Serialize(Request(), JsonSerializerOptions.Web);
+        var body = request[..^1] + ",\"" + field + "\": 60}";
+        using var client = host.CreateClient();
+        using var response = await client.PostAsync("/api/v1/plan",
+            new StringContent(body, Encoding.UTF8, "application/json"));
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Calendar_output_is_private_and_the_client_only_loads_its_own_code()
+    {
+        using var client = host.CreateClient();
+        using var response = await client.PostAsJsonAsync("/api/v1/calendar",
+            new { plan = Request(), slotIndex = 0, title = "打ち合わせ · لقاء · Köln" });
+        response.EnsureSuccessStatusCode();
+        Assert.True(response.Headers.CacheControl?.NoStore);
+        Assert.Equal("DENY", response.Headers.GetValues("X-Frame-Options").Single());
+        Assert.Equal("nosniff", response.Headers.GetValues("X-Content-Type-Options").Single());
+        Assert.Equal("no-referrer", response.Headers.GetValues("Referrer-Policy").Single());
+        string policy = response.Headers.GetValues("Content-Security-Policy").Single();
+        Assert.Contains("frame-ancestors 'none'", policy);
+        Assert.Contains("script-src 'self' 'wasm-unsafe-eval';", policy);
+        Assert.DoesNotContain("'unsafe-eval'", policy);
     }
 
     [Fact]

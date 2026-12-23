@@ -35,6 +35,10 @@ The [HTTP file](../CommonHours.http) contains runnable requests. Launch the ASP.
 
 Use ISO dates between 2000 and 2099, 2–8 locations and durations from 15 to 240 minutes in 15-minute steps. Local shift endpoints can have minute precision. ISO weekday 1 is Monday. The service caps a request body at 32 KiB.
 
+Submitted JSON is restricted to the documented fields with no duplicate properties. The planner and calendar share a per-process limit of 32 concurrent requests. Excess requests return HTTP 429 without queuing. Use an edge proxy for TLS, deployment-specific traffic limits and logging controls when exposing the API to the public. POST responses use `Cache-Control: no-store`.
+
+The static client loads scripts, fonts and network resources from its own origin. Its content security policy permits WebAssembly compilation and inline track positions. The server edition adds response headers for frame restrictions and browser permissions. The static GitHub Pages host controls its own response headers.
+
 A slot index counts 15-minute steps from the start of the reference day. Use the returned `bestIndex` or the zero-based index of another returned slot. Multiplying the local clock hour by four fails during a daylight saving transition. Validation errors use HTTP 400 and identify invalid fields. The calendar writer escapes text, uses UTC time, emits CRLF endings and folds long lines at UTF-8 character boundaries.
 
 ## Publishing
