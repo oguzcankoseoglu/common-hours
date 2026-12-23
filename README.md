@@ -1,10 +1,17 @@
 # Common Hours
 
-**[Open the live planner](https://oguzcankoseoglu.github.io/common-hours/)** · [Try the API](CommonHours.http) · [Scheduling logic](src/CommonHours.Core/Planner.cs)
+Find half an hour when everyone is at work, even across overnight shifts and clock changes. Compare two to eight locations, then share a link or save a calendar event. The planner runs in English, German and Turkish.
 
-Find a time when everyone on a distributed team can meet. Set working hours for two to eight locations. Pick a shared start or drag the orange line across the timetable. The local clocks, UTC start and world map follow the same instant. The planner works in English, German and Turkish.
+[**Try the four-city example**](https://oguzcankoseoglu.github.io/common-hours/?v=a9b0b43#v1;2027-03-16;30;60;Europe/Berlin,0900,1700,12345;America/New_York,0900,1700,12345;Europe/London,0900,1700,12345;America/Sao_Paulo,0900,1700,12345) · [Start a new plan](https://oguzcankoseoglu.github.io/common-hours/?v=a9b0b43) · [Try the API](CommonHours.http) · [Read the C# scheduling logic](src/CommonHours.Core/Planner.cs)
 
-![Common Hours compares the same half hour in Berlin, New York and London](docs/timetable.webp)
+<a href="https://oguzcankoseoglu.github.io/common-hours/?v=a9b0b43#v1;2027-03-16;30;60;Europe/Berlin,0900,1700,12345;America/New_York,0900,1700,12345;Europe/London,0900,1700,12345;America/Sao_Paulo,0900,1700,12345">
+<picture>
+  <source media="(max-width: 640px)" srcset="docs/timetable-mobile.webp">
+  <img src="docs/timetable.webp" width="100%" alt="The same meeting starts at 15:00 in Berlin, 10:00 in New York, 14:00 in London and 11:00 in São Paulo.">
+</picture>
+</a>
+
+On **16 March 2027**, New York has already moved its clocks forward and Berlin has yet to switch. Drag the orange line or choose one of the 11 shared starts. The [Blazor app](src/CommonHours.Web) and [ASP.NET Core API](src/CommonHours.Api) use the same .NET 10 scheduling code and Noda Time rules.
 
 ## Reading the timetable
 
@@ -13,7 +20,14 @@ Find a time when everyone on a distributed team can meet. Set working hours for 
 - Open the map for a larger world clock. Use **−** and **+** to move the meeting. Shading approximates night. A dot represents a time zone’s reference city, so zones without geographic coordinates have no marker.
 - Copy a link to send the same plan to a colleague, or download a calendar event. The link carries the time zones and schedules. Saving a calendar file does not invite anyone.
 
-## Try a real scheduling problem
+<details>
+<summary>See all four cities on the world clock</summary>
+
+[![At 14:00 UTC on 16 March 2027 the clocks read 15:00 in Berlin, 10:00 in New York, 14:00 in London and 11:00 in São Paulo.](docs/world-clock.webp)](https://oguzcankoseoglu.github.io/common-hours/?v=a9b0b43#v1;2027-03-16;30;60;Europe/Berlin,0900,1700,12345;America/New_York,0900,1700,12345;Europe/London,0900,1700,12345;America/Sao_Paulo,0900,1700,12345)
+
+</details>
+
+## When the clocks change
 
 New York and Berlin normally sit six hours apart. In March the US changes clocks before Europe does. For two teams working 09:00–17:00 on weekdays, that gap changes how many 30-minute slots they share.
 
