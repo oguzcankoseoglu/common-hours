@@ -1,6 +1,6 @@
 # Common Hours
 
-**[Open the live planner](https://oguzcankoseoglu.github.io/CSharptrials/)** · [Try the API](CommonHours.http) · [Scheduling logic](src/CommonHours.Core/Planner.cs)
+**[Open the live planner](https://oguzcankoseoglu.github.io/common-hours/)** · [Try the API](CommonHours.http) · [Scheduling logic](src/CommonHours.Core/Planner.cs)
 
 Find a time when everyone on a distributed team can meet. Set working hours for two to eight locations, drag the orange line to compare local clocks and download a calendar event. The planner works in English, German and Turkish.
 
@@ -53,4 +53,4 @@ docker run --rm -p 127.0.0.1:5182:8080 common-hours
 
 [API examples](CommonHours.http) · [Scheduling and deployment notes](docs/design.md) · [Run all checks](scripts/check.sh)
 
-The planner uses [Noda Time](https://nodatime.org/) and its bundled time-zone data. The interface serves [Newsreader](src/CommonHours.Web/wwwroot/fonts/newsreader-OFL.txt) and [Manrope](src/CommonHours.Web/wwwroot/fonts/manrope-OFL.txt) locally. The [original console exercise](https://github.com/oguzcankoseoglu/CSharptrials/tree/8891699bf42f99311ed03c01112063f46a973f56) remains in the project history.
+The planner uses [Noda Time](https://nodatime.org/) and its bundled time-zone data. The interface serves [Newsreader](src/CommonHours.Web/wwwroot/fonts/newsreader-OFL.txt) and [Manrope](src/CommonHours.Web/wwwroot/fonts/manrope-OFL.txt) locally. The [original console exercise](https://github.com/oguzcankoseoglu/common-hours/tree/8891699bf42f99311ed03c01112063f46a973f56) remains in the project history.
