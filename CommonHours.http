@@ -1,0 +1,50 @@
+@base = http://localhost:5182
+
+### Health and deployed zone database
+GET {{base}}/health
+
+###
+GET {{base}}/api/v1/zones
+
+### The US changes clocks before Europe. The result has 11 shared starts.
+POST {{base}}/api/v1/plan
+Content-Type: application/json
+
+{
+  "date": "2026-03-10",
+  "durationMinutes": 30,
+  "offices": [
+    { "zone": "America/New_York", "opens": "09:00", "closes": "17:00", "workingDays": [1,2,3,4,5] },
+    { "zone": "Europe/Berlin", "opens": "09:00", "closes": "17:00", "workingDays": [1,2,3,4,5] }
+  ]
+}
+
+### Select slot 36, 09:00 in New York and 14:00 in Berlin
+POST {{base}}/api/v1/calendar
+Content-Type: application/json
+
+{
+  "title": "Design review",
+  "slotIndex": 36,
+  "plan": {
+    "date": "2026-03-10",
+    "durationMinutes": 30,
+    "offices": [
+      { "zone": "America/New_York", "opens": "09:00", "closes": "17:00", "workingDays": [1,2,3,4,5] },
+      { "zone": "Europe/Berlin", "opens": "09:00", "closes": "17:00", "workingDays": [1,2,3,4,5] }
+    ]
+  }
+}
+
+### Validation returns HTTP 400 and a field error for the zone and duration
+POST {{base}}/api/v1/plan
+Content-Type: application/json
+
+{
+  "date": "2026-03-10",
+  "durationMinutes": 22,
+  "offices": [
+    { "zone": "Berlin", "opens": "09:00", "closes": "17:00", "workingDays": [1,2,3,4,5] },
+    { "zone": "Asia/Kathmandu", "opens": "22:00", "closes": "06:00", "workingDays": [1,2,3,4,5] }
+  ]
+}

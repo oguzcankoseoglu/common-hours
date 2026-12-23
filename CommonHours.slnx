@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/CommonHours.Api/CommonHours.Api.csproj" />
+    <Project Path="src/CommonHours.Core/CommonHours.Core.csproj" />
+    <Project Path="src/CommonHours.Web/CommonHours.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/CommonHours.Tests/CommonHours.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,184 @@
+@if (ready)
+{
+    <main>
+        <header class="masthead">
+            <div class="brand"><img src="mark.svg" alt="" width="44" height="44" /><h1>Common Hours</h1></div>
+            <div class="preferences">
+                <button class="clock-toggle" title="@T("Switch clock format", "Zeitformat wechseln", "Saat biçimini değiştir")"
+                        @onclick="() => words = words with { TwelveHour = !words.TwelveHour }">@(words.TwelveHour ? "12h" : "24h")</button>
+                <select aria-label="@T("Language", "Sprache", "Dil")" value="@words.Code" @onchange="e => ChangeLanguage(e.Value?.ToString())">
+                    <option value="en">English</option>
+                    <option value="de">Deutsch</option>
+                    <option value="tr">Türkçe</option>
+                </select>
+            </div>
+        </header>
+
+        <section class="controls" aria-label="@T("Meeting settings", "Termineinstellungen", "Toplantı ayarları")">
+            <div class="day">
+                <button class="arrow" disabled="@(request.Date == new DateOnly(2000,1,1))"
+                        aria-label="@T("Previous day", "Vorheriger Tag", "Önceki gün")" @onclick="() => MoveDay(-1)">‹</button>
+                <label class="picker">
+                    <span>@words.Date(request.Date)</span>
+                    <input type="date" min="2000-01-01" max="2099-12-31"
+                           value="@request.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)"
+                           @onchange="SetDate" aria-label="@T("Meeting date", "Termindatum", "Toplantı tarihi")" />
+                </label>
+                <button class="arrow" disabled="@(request.Date == new DateOnly(2099,12,31))"
+                        aria-label="@T("Next day", "Nächster Tag", "Sonraki gün")" @onclick="() => MoveDay(1)">›</button>
+                <button class="text-btn" @onclick="() => Apply(request with { Date = Today })">@T("Today","Heute","Bugün")</button>
+            </div>
+            <div class="options">
+                <label class="duration">@T("Duration","Dauer","Süre")
+                    <select value="@request.DurationMinutes" @onchange="e => Apply(request with { DurationMinutes = int.Parse(e.Value!.ToString()!, CultureInfo.InvariantCulture) })">
+                        @for (int minutes = 15; minutes <= 240; minutes += 15)
+                        {
+                            <option value="@minutes">@words.Duration(minutes)</option>
+                        }
+                    </select>
+                </label>
+                <button class="add" disabled="@(Offices.Count == Planner.MaximumOffices)" @onclick="() => editor.Open(-1)">
+                    <span aria-hidden="true">+</span> @T("Add location","Ort hinzufügen","Konum ekle")
+                </button>
+            </div>
+        </section>
+
+        <section class="board" aria-label="@T("Working hours across time zones","Arbeitszeiten nach Zeitzone","Saat dilimlerine göre çalışma saatleri")">
+            <div class="ruler line">
+                <span>@T("Location", "Ort", "Konum")</span>
+                <div class="axis">
+                    @foreach (var (index, label) in Labels())
+                    {
+                        <span style="left:@Percent((double)index / day.Slots.Length)">@label</span>
+                    }
+                </div>
+                <span>@T("Local meeting time", "Lokale Terminzeit", "Yerel toplantı saati")</span>
+            </div>
+            @for (int i = 0; i < Offices.Count; i++)
+            {
+                int row = i;
+                var office = Offices[row];
+                var city = PlaceNames.City(office.Zone);
+                var local = Meeting.Local[row];
+                <div class="line city">
+                    <button class="place" title="@office.Zone" aria-description="@T("Edit hours and time zone", "Arbeitszeiten und Zeitzone bearbeiten", "Çalışma saatlerini ve saat dilimini düzenle")" @onclick="() => editor.Open(row)">
+                        <strong>@city
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l5-1L21 7l-4-4L5 15zM14 6l4 4" /></svg>
+                        </strong>
+                        <small>@words.Hours(office.Opens, office.Closes)</small>
+                        <small>@words.WorkDays(office.WorkingDays)</small>
+                    </button>
+                    <div class="track" style="--hour:@Percent(60.0 / day.DayMinutes)">
+                        <div class="rail" aria-hidden="true">
+                            @foreach (var work in day.Timelines[row].Work)
+                            {
+                                <span class="working" style="@Track(work.From,work.Until)"></span>
+                            }
+                            <div class="ticks"></div>
+                        </div>
+                        <span class="marker" style="@CursorStyle" aria-hidden="true"></span>
+                        <input type="range" min="0" max="@(day.Slots.Length-1)" step="1" value="@selected"
+                               aria-label="@(T("Move meeting in", "Termin verschieben in", "Toplantı saatini değiştir") + " " + city)"
+                               aria-valuetext="@(DisplayRange(local) + ", " + DayLabel(local))" @oninput="Scrub" />
+                    </div>
+                    <div class="readout">
+                        <strong>@DisplayRange(local)</strong>
+                        <small>@DayLabel(local)</small>
+                        @if (local.OutsideMinutes > 0)
+                        {
+                            <small class="late">@words.Duration(local.OutsideMinutes) @T("outside hours","außerhalb","mesai dışında")</small>
+                        }
+                    </div>
+                </div>
+            }
+            <div class="key">
+                <span><i class="swatch"></i>@T("Working hours", "Arbeitszeit", "Mesai")</span>
+                <span><i class="swatch meeting"></i>@T("Meeting", "Termin", "Toplantı")</span>
+                <span class="zone-note"><span class="drag">@T("Drag to compare", "Zum Vergleichen ziehen", "Karşılaştırmak için kaydırın") · </span>@Reference · @(day.DayMinutes / 60m) h</span>
+            </div>
+        </section>
+
+        <div class="selection">
+            <div class="time-controls">
+                <button class="arrow" aria-label="@T("15 minutes earlier", "15 Minuten früher", "15 dakika önce")" disabled="@(selected == 0)" @onclick="() => Move(-1)">−</button>
+                <div class="time">
+                    <strong>@words.Format(Meeting.Local[0].Start)</strong>
+                    <span>@Reference</span>
+                </div>
+                <button class="arrow" aria-label="@T("15 minutes later", "15 Minuten später", "15 dakika sonra")"
+                        disabled="@(selected == day.Slots.Length-1)" @onclick="() => Move(1)">+</button>
+            </div>
+            <div class="verdict">
+                <strong aria-live="polite">
+                    @if (Meeting.FitsEveryone) { @T("Within everyone’s hours", "Passt für alle", "Herkesin mesaisi içinde") }
+                    else if (day.SharedStarts > 0) { @T("Outside working hours", "Außerhalb der Arbeitszeit", "Mesai saatleri dışında") }
+                    else { @T("No shared time this day", "Keine gemeinsame Zeit an diesem Tag", "Bu gün için ortak zaman yok") }
+                </strong>
+                <div class="verdict-actions">
+                    @if (Meeting.StartUtc < DateTimeOffset.UtcNow)
+                    {
+                        <span class="late">@T("In the past", "Vergangen", "Geçmişte")</span>
+                    }
+                    @if (selected != RecommendedIndex)
+                    {
+                        <button class="text-btn" @onclick="ResetTime">@T("Suggested time","Vorschlag","Önerilen saat")</button>
+                    }
+                    @if (day.SharedStarts == 0 || !day.Slots.Any(s => s.FitsEveryone && s.StartUtc >= DateTimeOffset.UtcNow))
+                    {
+                        <button class="text-btn" @onclick="() => FindNextDay()">@T("Find next day","Nächsten Tag suchen","Sonraki günü bul") →</button>
+                    }
+                    else
+                    {
+                        <small>@day.SharedStarts @T("possible starts","Startzeiten","başlangıç saati")</small>
+                    }
+                </div>
+            </div>
+            <div class="exports">
+                <button class="outline" @onclick="Copy">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14l4-4M7 10l-3 3a5 5 0 1 0 7 7l3-3M17 14l3-3a5 5 0 1 0-7-7l-3 3"/></svg>
+                    @T("Copy link","Link kopieren","Bağlantıyı kopyala")
+                </button>
+                <button class="primary" @onclick="Calendar">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="1"/><path d="M8 3v5m8-5v5M3 11h18M9 16h6m-3-3v6"/></svg>
+                    @T("Add to calendar","Kalendereintrag","Takvime ekle")
+                </button>
+            </div>
+        </div>
+        <div role="status" class="notice">
+            @notice
+            @if (manualLink is not null)
+            {
+                <input type="text" readonly aria-label="@T("Share link","Link teilen","Bağlantıyı paylaş")" value="@manualLink" />
+            }
+        </div>
+        <footer>
+            <details>
+                <summary>@T("How times are chosen","So entsteht der Vorschlag","Saatler nasıl seçilir?")</summary>
+                <p>@T("Move the orange line to compare times in 15-minute steps. Select a location to change its hours or make it the reference for the date.",
+                    "Die orange Linie in 15-Minuten-Schritten verschieben. Einen Ort auswählen, um Zeiten oder den Bezugsort für das Datum zu ändern.",
+                    "Turuncu çizgiyi 15 dakikalık adımlarla kaydırın. Saatleri veya tarihin esas alındığı yeri değiştirmek için bir konum seçin.")</p>
+                <p>@T("The suggestion minimizes the most time any one person spends outside work, then the total across locations. Ties favor the middle of local shifts. If that time has passed today, the next shared start takes priority.",
+                    "Zuerst zählt die größte Abweichung von einer Arbeitszeit, dann die Summe aller Abweichungen. Bei Gleichstand zählt die Nähe zur Schichtmitte. Ist der Zeitpunkt heute vorbei, hat die nächste gemeinsame Zeit Vorrang.",
+                    "Önce tek kişinin, sonra herkesin mesai dışında geçireceği süre en aza indirilir. Eşitlikte vardiyaların ortasına yakın saat seçilir. Bugünkü öneri geçmişse bir sonraki ortak saat öncelik kazanır.")</p>
+                <p>@T("Times are calculated on this device. A copied link includes the locations and schedules. Calendar files do not invite anyone.",
+                    "Die Berechnung erfolgt auf diesem Gerät. Geteilte Links enthalten Orte und Arbeitszeiten. Kalenderdateien versenden keine Einladungen.",
+                    "Hesaplama bu cihazda yapılır. Paylaşım bağlantısı konumları ve çalışma saatlerini içerir. Takvim dosyası davet göndermez.")</p>
+            </details>
+            <span>TZDB @Planner.DatabaseVersion · <a href="https://github.com/oguzcankoseoglu/CSharptrials">GitHub</a></span>
+        </footer>
+    </main>
+    <LocationEditor @ref="editor" Request="request" Words="words" Updated="UpdateOffices" />
+
+    <dialog id="calendar" aria-labelledby="calendar-title">
+        <form @onsubmit="Download" @onsubmit:preventDefault>
+            <header><h2 id="calendar-title">@T("Calendar event","Kalendertermin","Takvim etkinliği")</h2>
+                <button type="button" class="close" aria-label="@T("Close","Schließen","Kapat")" @onclick="CloseCalendar">×</button></header>
+            <p>@Reference · @words.Date(request.Date)<br />@DisplayRange(Meeting.Local[0]) · @Words.Offset(Meeting.Local[0].Start.Offset)</p>
+            <label>@T("Event title","Titel","Etkinlik adı")
+                <input required maxlength="120" type="text" autofocus @bind="eventTitle" />
+            </label>
+            @if (eventError is not null) { <p role="alert">@eventError</p> }
+            <button type="submit" class="primary">@T("Download .ics",".ics herunterladen",".ics indir")</button>
+        </form>
+    </dialog>
+}

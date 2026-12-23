@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Common Hours · Meeting planner</title>
+  <meta name="description" content="Find meeting times across time zones, compare local working hours and save a calendar event. All calculations run in your browser." />
+  <meta name="theme-color" content="#f6f5f0" />
+  <base href="./" />
+  <link rel="icon" href="mark.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="css/app.css" />
+</head>
+<body>
+  <div id="app">
+    <main class="boot" role="status">
+      <img width="56" alt="" src="mark.svg" />
+      <h1>Common Hours</h1>
+      <p>Loading time zones…</p>
+      <div class="progress"></div>
+      <noscript>Enable JavaScript and WebAssembly to run the planner.</noscript>
+    </main>
+  </div>
+  <div id="blazor-error-ui" role="alert">
+    The planner could not continue. <a href="./">Reload</a>
+    <button class="dismiss" aria-label="Dismiss">×</button>
+  </div>
+  <script src="planner.js"></script>
+  <script src="_framework/blazor.webassembly.js"></script>
+</body>
+</html>

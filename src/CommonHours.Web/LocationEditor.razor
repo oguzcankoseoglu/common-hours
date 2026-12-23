@@ -1,0 +1,146 @@
+@inject IJSRuntime Browser
+
+<dialog id="location" aria-labelledby="location-title">
+    <form @onsubmit="Save" @onsubmit:preventDefault>
+        <header>
+            <h2 id="location-title">@(row < 0 ? T("Add location","Ort hinzufügen","Konum ekle") : T("Edit location","Ort bearbeiten","Konumu düzenle"))</h2>
+            <button type="button" class="close" aria-label="@T("Close","Schließen","Kapat")" @onclick="Close">×</button>
+        </header>
+        @if (choosing)
+        {
+            <label>@T("City or time zone", "Stadt oder Zeitzone", "Şehir veya saat dilimi")
+                <input type="search" id="zone-search" placeholder="@T("Try London or Tokyo","London oder Tokio","Londra veya Tokyo")"
+                    maxlength="80" autocomplete="off" autofocus @bind="query" @bind:event="oninput" />
+            </label>
+            <div class="matches">
+                @foreach (var id in PlaceNames.Find(query))
+                {
+                    <button type="button" @onclick="() => Choose(id)">
+                        <b>@PlaceNames.City(id)</b><small>@id</small>
+                    </button>
+                }
+                @if (!PlaceNames.Find(query).Any())
+                {
+                    <p>@T("Try a nearby city or an IANA zone.", "Nachbarstadt oder IANA-Zeitzone eingeben.", "Yakın bir şehir veya IANA saat dilimi deneyin.")</p>
+                }
+            </div>
+            @if (zone.Length > 0) { <button type="button" class="text-btn" @onclick="() => choosing = false">← @PlaceNames.City(zone)</button> }
+        }
+        else
+        {
+            <button type="button" class="select-place" @onclick="Search">
+                <strong>@PlaceNames.City(zone)<small>@zone</small></strong><span>@T("Change","Ändern","Değiştir")</span>
+            </button>
+            <div class="hours">
+                <label>@T("From", "Von", "Başlangıç")<input required type="time" @bind="opens" /></label>
+                <label>@T("To", "Bis", "Bitiş")<input required type="time" @bind="closes" /></label>
+            </div>
+            @if (closes < opens)
+            {
+                <p>@T("This shift ends the next day.", "Die Schicht endet am nächsten Tag.", "Vardiya ertesi gün biter.")</p>
+            }
+            <fieldset>
+                <legend>@T("Working days","Arbeitstage","Çalışma günleri")</legend>
+                <div class="week">
+                    @for (int i = 1; i <= 7; i++)
+                    {
+                        int d = i;
+                        <button type="button" aria-pressed="@(week.Contains(d) ? "true" : "false")"
+                                @onclick="() => Toggle(d)">@Words.Day(d)</button>
+                    }
+                </div>
+            </fieldset>
+            @if (row != 0)
+            {
+                <label class="reference"><input type="checkbox" @bind="first" />
+                    @T("Use this location for the date","Datum nach diesem Ort festlegen","Tarih için bu konumu kullan")
+                </label>
+            }
+            @if (error is not null) { <p role="alert">@error</p> }
+            <div class="actions">
+                @if (row >= 0 && Request.Offices.Length > 2)
+                {
+                    <button type="button" class="remove" @onclick="Remove">@T("Remove","Entfernen","Kaldır")</button>
+                }
+                <button class="primary" type="submit">@T("Apply","Übernehmen","Uygula")</button>
+            </div>
+        }
+    </form>
+</dialog>
+
+@code {
+    [Parameter, EditorRequired] public PlanRequest Request { get; set; } = null!;
+    [Parameter, EditorRequired] public Words Words { get; set; } = null!;
+    [Parameter, EditorRequired] public EventCallback<Office[]> Updated { get; set; }
+
+    private int row;
+    private HashSet<int> week = [];
+    private TimeOnly opens, closes;
+    private bool first, choosing;
+    private string? error;
+    private string query = "", zone = "";
+    private string T(string en, string de, string tr) => Words.T(en,de,tr);
+
+    public async Task Open(int index)
+    {
+        row = index;
+        var office = index < 0 ? new Office("", new(9,0), new(17,0), [1,2,3,4,5]) : Request.Offices[index];
+        opens = office.Opens;
+        closes = office.Closes;
+        week = [..office.WorkingDays];
+        zone = office.Zone;
+        first = index == 0;
+        choosing = index < 0;
+        query = "";
+        error = null;
+        StateHasChanged();
+        await Browser.InvokeVoidAsync("commonHours.show", "location");
+    }
+
+    private async Task Close() => await Browser.InvokeVoidAsync("commonHours.close","location");
+    private void Toggle(int day)
+    {
+        if (!week.Add(day)) week.Remove(day);
+    }
+
+    private void Search()
+    {
+        choosing = true;
+        query = "";
+        error = null;
+    }
+
+    private void Choose(string id)
+    {
+        zone = id;
+        choosing = false;
+    }
+
+    private async Task Save()
+    {
+        if (choosing)
+        {
+            if (PlaceNames.Find(query).FirstOrDefault() is { } id) Choose(id);
+            return;
+        }
+        if (week.Count == 0 || opens == closes)
+        {
+            error = T("Choose at least one day and two different times.",
+                "Mindestens einen Tag und zwei verschiedene Uhrzeiten wählen.",
+                "En az bir gün ve iki farklı saat seçin.");
+            return;
+        }
+        var result = Request.Offices.ToList();
+        if (row >= 0) result.RemoveAt(row);
+        int target = first ? 0 : row < 0 ? result.Count : row;
+        result.Insert(target, new(zone, opens, closes, week.Order().ToArray()));
+        await Updated.InvokeAsync(result.ToArray());
+        await Close();
+    }
+
+    private async Task Remove()
+    {
+        await Updated.InvokeAsync(Request.Offices.Where((_,i) => i != row).ToArray());
+        await Close();
+    }
+}
