@@ -2,9 +2,16 @@
 
 **[Open the live planner](https://oguzcankoseoglu.github.io/common-hours/)** · [Try the API](CommonHours.http) · [Scheduling logic](src/CommonHours.Core/Planner.cs)
 
-Find a time when everyone on a distributed team can meet. Set working hours for two to eight locations, drag the orange line to compare local clocks and download a calendar event. The planner works in English, German and Turkish.
+Find a time when everyone on a distributed team can meet. Set working hours for two to eight locations. Pick a shared start or drag the orange line across the timetable. The local clocks, UTC start and world map follow the same instant. The planner works in English, German and Turkish.
 
 ![Common Hours compares the same half hour in Berlin, New York and London](docs/timetable.webp)
+
+## Reading the timetable
+
+- Choose a city to change the shift or make that time zone the reference for the date. Blue bands mark working hours. Each row shows the clock in that location.
+- **Shared starts** lists 15-minute increments that fit every shift. A line through a time means it has passed. On a day when clocks repeat an hour, the two identical local times include their UTC offsets.
+- Open the map for a larger world clock. Use **−** and **+** to move the meeting. Shading approximates night. A dot represents a time zone’s reference city, so zones without geographic coordinates have no marker.
+- Copy a link to send the same plan to a colleague, or download a calendar event. The link carries the time zones and schedules. Saving a calendar file does not invite anyone.
 
 ## Try a real scheduling problem
 
@@ -53,4 +60,4 @@ docker run --rm -p 127.0.0.1:5182:8080 common-hours
 
 [API examples](CommonHours.http) · [Scheduling and deployment notes](docs/design.md) · [Run all checks](scripts/check.sh)
 
-The planner uses [Noda Time](https://nodatime.org/) and its bundled time-zone data. The interface serves [Newsreader](src/CommonHours.Web/wwwroot/fonts/newsreader-OFL.txt) and [Manrope](src/CommonHours.Web/wwwroot/fonts/manrope-OFL.txt) locally. The [original console exercise](https://github.com/oguzcankoseoglu/common-hours/tree/8891699bf42f99311ed03c01112063f46a973f56) remains in the project history.
+The planner uses [Noda Time](https://nodatime.org/) and its bundled time-zone data. The interface serves [Archivo](src/CommonHours.Web/wwwroot/fonts/archivo-OFL.txt) and [Public Sans](src/CommonHours.Web/wwwroot/fonts/public-sans-OFL.txt) locally. The [world map](tools/atlas) uses Natural Earth data and the D3 projection plugin. The [original console exercise](https://github.com/oguzcankoseoglu/common-hours/tree/8891699bf42f99311ed03c01112063f46a973f56) remains in the project history.

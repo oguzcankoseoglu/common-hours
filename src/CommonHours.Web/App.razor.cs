@@ -21,6 +21,10 @@ public partial class App : ComponentBase
     private string eventTitle = "";
     private string? eventError;
     private bool ready;
+    private bool showWorld;
+    private bool revealStart;
+    private int[] starts = [];
+    private HashSet<DateTime> folds = [];
     private Slot Meeting => day.Slots[selected];
     private IReadOnlyList<Office> Offices => request.Offices;
     private string Reference => PlaceNames.City(request.Offices[0].Zone);
@@ -37,7 +41,7 @@ public partial class App : ComponentBase
         if (PlanLink.TryDecode(fragment, out var saved, out var index) && saved is not null)
         {
             Apply(saved);
-            selected = index;
+            Select(index);
         }
         else
         {
@@ -75,6 +79,9 @@ public partial class App : ComponentBase
             var index = preserveMeeting ? Array.FindIndex(nextDay.Slots, s => s.StartUtc == Meeting.StartUtc) : -1;
             request = next;
             day = nextDay;
+            starts = Enumerable.Range(0, day.Slots.Length).Where(i => day.Slots[i].FitsEveryone).ToArray();
+            folds = day.Slots.GroupBy(s => s.Local[0].Start.DateTime)
+                .Where(group => group.Count() > 1).Select(group => group.Key).ToHashSet();
             Select(index < 0 ? RecommendedIndex : index);
             return true;
         }
@@ -103,6 +110,7 @@ public partial class App : ComponentBase
     private void Select(int index)
     {
         selected = Math.Clamp(index, 0, day.Slots.Length - 1);
+        revealStart = true;
         notice = manualLink = null;
     }
 
@@ -177,16 +185,49 @@ public partial class App : ComponentBase
     private string CursorStyle => Track(selected * Planner.StepMinutes,
         Math.Min(day.DayMinutes, selected * Planner.StepMinutes + request.DurationMinutes));
 
-    private IEnumerable<(int Index, string Label)> Labels()
+    private IEnumerable<(double Fraction, string Label, bool Open, bool Secondary)> HourMarks(int row)
     {
-        int last = -10;
-        for (int i = 0; i < day.Slots.Length; i++)
+        // Every third elapsed hour, even on a short day. Read the local clock at the
+        // sampled instant so half-hour offsets and daylight-saving transitions survive.
+        for (int i = 0; i < day.Slots.Length - 5; i += 12)
         {
-            var time = day.Slots[i].Local[0].Start;
-            if (time.Minute != 0 || time.Hour % 3 != 0 || i - last < 5) continue;
-            last = i;
-            yield return (i, time.ToString(words.TwelveHour ? "htt" : "HH", CultureInfo.InvariantCulture));
+            var time = day.Slots[i].Local[row].Start;
+            var minute = i * Planner.StepMinutes;
+            var open = day.Timelines[row].Work.Any(w => minute >= w.From && minute < w.Until);
+            var pattern = (words.TwelveHour ? "h" : "HH") + (time.Minute == 0 ? "" : ":mm") + (words.TwelveHour ? "tt" : "");
+            var label = time.ToString(pattern, CultureInfo.InvariantCulture).Replace("AM", "a").Replace("PM", "p");
+            yield return ((double)minute / day.DayMinutes, label, open, i % 24 != 0);
         }
+    }
+
+    private string Summary(Slot slot) => string.Join(" · ", Offices.Select((office, index) =>
+        PlaceNames.City(office.Zone) + " " + words.Format(slot.Local[index].Start) + " " + Words.Offset(slot.Local[index].Start.Offset)));
+
+    private void Jump(int direction)
+    {
+        int position = direction > 0 ? Array.FindIndex(starts, n => n > selected)
+            : Array.FindLastIndex(starts, n => n < selected);
+        if (position >= 0) Select(starts[position]);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!revealStart || !ready) return;
+        revealStart = false;
+        if (starts.Length > 0 && Meeting.FitsEveryone)
+            await Browser.InvokeVoidAsync("commonHours.revealStart");
+    }
+
+    private async Task OpenWorld()
+    {
+        showWorld = true;
+        await Browser.InvokeVoidAsync("commonHours.show", "world");
+    }
+
+    private async Task CloseWorld()
+    {
+        showWorld = false;
+        await Browser.InvokeVoidAsync("commonHours.close", "world");
     }
 
     private async Task Copy()

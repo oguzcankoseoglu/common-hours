@@ -2,7 +2,15 @@
 {
     <main>
         <header class="masthead">
-            <div class="brand"><img src="mark.svg" alt="" width="44" height="44" /><h1>Common Hours</h1></div>
+            <div class="brand">
+                <img src="mark.svg?v=atlas1" alt="" width="60" height="60" />
+                <h1>Common Hours</h1>
+            </div>
+            <button type="button" class="world-button" @onclick="OpenWorld" aria-haspopup="dialog"
+                    aria-label="@T("Expand world map", "Weltkarte vergrößern", "Dünya haritasını büyüt")">
+                <WorldMap Offices="Offices" Start="Meeting.StartUtc" />
+                <svg class="expand" viewBox="0 0 20 20" aria-hidden="true"><path d="M12 3h5v5M3 12v5h5M3 17l5-5m9-9-5 5"/></svg>
+            </button>
             <div class="preferences">
                 <button class="clock-toggle" title="@T("Switch clock format", "Zeitformat wechseln", "Saat biçimini değiştir")"
                         @onclick="() => words = words with { TwelveHour = !words.TwelveHour }">@(words.TwelveHour ? "12h" : "24h")</button>
@@ -11,6 +19,11 @@
                     <option value="de">Deutsch</option>
                     <option value="tr">Türkçe</option>
                 </select>
+            </div>
+            <div class="universal">
+                <span>@T("Meeting start", "Terminbeginn", "Toplantı başlangıcı")</span>
+                <strong>@words.Format(Meeting.StartUtc) UTC</strong>
+                <span>@words.ShortDate(Meeting.StartUtc)</span>
             </div>
         </header>
 
@@ -46,12 +59,7 @@
         <section class="board" aria-label="@T("Working hours across time zones","Arbeitszeiten nach Zeitzone","Saat dilimlerine göre çalışma saatleri")">
             <div class="ruler line">
                 <span>@T("Location", "Ort", "Konum")</span>
-                <div class="axis">
-                    @foreach (var (index, label) in Labels())
-                    {
-                        <span style="left:@Percent((double)index / day.Slots.Length)">@label</span>
-                    }
-                </div>
+                <span class="axis">@T("Local hours", "Ortszeit", "Yerel saatler")</span>
                 <span>@T("Local meeting time", "Lokale Terminzeit", "Yerel toplantı saati")</span>
             </div>
             @for (int i = 0; i < Offices.Count; i++)
@@ -62,11 +70,13 @@
                 var local = Meeting.Local[row];
                 <div class="line city">
                     <button class="place" title="@office.Zone" aria-description="@T("Edit hours and time zone", "Arbeitszeiten und Zeitzone bearbeiten", "Çalışma saatlerini ve saat dilimini düzenle")" @onclick="() => editor.Open(row)">
+                        <LocalClock Start="local.Start" />
+                        <span class="location-name">
                         <strong>@city
                             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l5-1L21 7l-4-4L5 15zM14 6l4 4" /></svg>
                         </strong>
-                        <small>@words.Hours(office.Opens, office.Closes)</small>
-                        <small>@words.WorkDays(office.WorkingDays)</small>
+                        <small>@words.Hours(office.Opens, office.Closes) · @words.WorkDays(office.WorkingDays)</small>
+                        </span>
                     </button>
                     <div class="track" style="--hour:@Percent(60.0 / day.DayMinutes)">
                         <div class="rail" aria-hidden="true">
@@ -75,6 +85,10 @@
                                 <span class="working" style="@Track(work.From,work.Until)"></span>
                             }
                             <div class="ticks"></div>
+                            @foreach (var cell in HourMarks(row))
+                            {
+                                <span class="hour-mark @(cell.Secondary ? "secondary" : "") @(cell.Open ? "on" : "")" style="left:@Percent(cell.Fraction)">@cell.Label</span>
+                            }
                         </div>
                         <span class="marker" style="@CursorStyle" aria-hidden="true"></span>
                         <input type="range" min="0" max="@(day.Slots.Length-1)" step="1" value="@selected"
@@ -97,6 +111,39 @@
                 <span class="zone-note"><span class="drag">@T("Drag to compare", "Zum Vergleichen ziehen", "Karşılaştırmak için kaydırın") · </span>@Reference · @(day.DayMinutes / 60m) h</span>
             </div>
         </section>
+
+        @if (starts.Length > 0)
+        {
+            <section class="shared" aria-labelledby="starts-label">
+                <div id="starts-label">
+                    <strong>@T("Shared starts", "Gemeinsame Zeiten", "Ortak saatler")</strong>
+                    <small>@Reference</small>
+                </div>
+                <div class="start-options" id="start-options">
+                    @foreach (var index in starts)
+                    {
+                        var slot = day.Slots[index];
+                        <button type="button" @onclick="() => Select(index)" aria-pressed="@(selected == index ? "true" : "false")"
+                                title="@Summary(slot)" class="@(slot.StartUtc < DateTimeOffset.UtcNow ? "past" : "")">
+                            @words.Format(slot.Local[0].Start)
+                            @if (folds.Contains(slot.Local[0].Start.DateTime))
+                            {
+                                <small>@Words.Offset(slot.Local[0].Start.Offset)</small>
+                            }
+                        </button>
+                    }
+                </div>
+                @if (starts.Length > 1)
+                {
+                    <div class="pagers">
+                        <button class="arrow" disabled="@(selected <= starts[0])" @onclick="() => Jump(-1)"
+                                aria-label="@T("Previous shared start", "Vorige gemeinsame Zeit", "Önceki ortak saat")">‹</button>
+                        <button class="arrow" disabled="@(selected >= starts[^1])" @onclick="() => Jump(1)"
+                                aria-label="@T("Next shared start", "Nächste gemeinsame Zeit", "Sonraki ortak saat")">›</button>
+                    </div>
+                }
+            </section>
+        }
 
         <div class="selection">
             <div class="time-controls">
@@ -160,6 +207,9 @@
                 <p>@T("The suggestion minimizes the most time any one person spends outside work, then the total across locations. Ties favor the middle of local shifts. If that time has passed today, the next shared start takes priority.",
                     "Zuerst zählt die größte Abweichung von einer Arbeitszeit, dann die Summe aller Abweichungen. Bei Gleichstand zählt die Nähe zur Schichtmitte. Ist der Zeitpunkt heute vorbei, hat die nächste gemeinsame Zeit Vorrang.",
                     "Önce tek kişinin, sonra herkesin mesai dışında geçireceği süre en aza indirilir. Eşitlikte vardiyaların ortasına yakın saat seçilir. Bugünkü öneri geçmişse bir sonraki ortak saat öncelik kazanır.")</p>
+                <p>@T("The map uses time-zone reference cities. Shading approximates night at the selected time. A crossed-out start is in the past.",
+                    "Die Karte zeigt Referenzorte der Zeitzonen. Schattierte Gebiete liegen ungefähr im Nachtbereich. Durchgestrichene Zeiten sind vorbei.",
+                    "Harita saat dilimlerinin referans şehirlerini gösterir. Gölge yaklaşık gece alanını gösterir. Üstü çizili saatler geçmiştedir.")</p>
                 <p>@T("Times are calculated on this device. A copied link includes the locations and schedules. Calendar files do not invite anyone.",
                     "Die Berechnung erfolgt auf diesem Gerät. Geteilte Links enthalten Orte und Arbeitszeiten. Kalenderdateien versenden keine Einladungen.",
                     "Hesaplama bu cihazda yapılır. Paylaşım bağlantısı konumları ve çalışma saatlerini içerir. Takvim dosyası davet göndermez.")</p>
@@ -169,6 +219,31 @@
     </main>
     <LocationEditor @ref="editor" Request="request" Words="words" Updated="UpdateOffices" />
 
+    <dialog id="world" aria-labelledby="world-title" @onclose="() => showWorld = false">
+        <header>
+            <h2 id="world-title">@T("World clock", "Weltzeituhr", "Dünya saati")</h2>
+            <button type="button" class="close" aria-label="@T("Close","Schließen","Kapat")" @onclick="CloseWorld">×</button>
+        </header>
+        @if (showWorld)
+        {
+            <WorldMap Offices="Offices" Start="Meeting.StartUtc" Large="true" />
+            <div class="world-controls">
+                <button class="arrow" aria-label="@T("15 minutes earlier", "15 Minuten früher", "15 dakika önce")" disabled="@(selected == 0)" @onclick="() => Move(-1)">−</button>
+                <strong>@words.ShortDate(Meeting.StartUtc) · @words.Format(Meeting.StartUtc) UTC</strong>
+                <button class="arrow" aria-label="@T("15 minutes later", "15 Minuten später", "15 dakika sonra")" disabled="@(selected == day.Slots.Length - 1)" @onclick="() => Move(1)">+</button>
+            </div>
+            @for (int i = 0; i < Offices.Count; i++)
+            {
+                var place = Meeting.Local[i];
+                <div class="map-city">
+                    <b>@PlaceNames.City(Offices[i].Zone)</b>
+                    <small>@words.ShortDate(place.Start) · @Words.Offset(place.Start.Offset)</small>
+                    <strong>@words.Format(place.Start)</strong>
+                </div>
+            }
+            <small>@T("Dots mark time-zone reference cities where available. Shading shows approximate night.", "Punkte markieren verfügbare Referenzorte. Im Schatten ist ungefähr Nacht.", "Noktalar bilinen referans şehirlerini, gölge yaklaşık gece alanını gösterir.")</small>
+        }
+    </dialog>
     <dialog id="calendar" aria-labelledby="calendar-title">
         <form @onsubmit="Download" @onsubmit:preventDefault>
             <header><h2 id="calendar-title">@T("Calendar event","Kalendertermin","Takvim etkinliği")</h2>

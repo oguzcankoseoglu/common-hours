@@ -1,0 +1,11 @@
+{
+  "name": "common-hours-map",
+  "private": true,
+  "scripts": { "build": "node draw.mjs" },
+  "devDependencies": {
+    "d3-geo": "3.1.2",
+    "d3-geo-projection": "4.0.1",
+    "topojson-client": "3.1.0",
+    "world-atlas": "2.0.2"
+  }
+}

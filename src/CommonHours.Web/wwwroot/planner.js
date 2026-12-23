@@ -5,6 +5,16 @@ window.commonHours = {
   setLanguage: (code) => {
     document.documentElement.lang = code;
   },
+  revealStart: () => {
+    const strip = document.getElementById('start-options');
+    const chosen = strip?.querySelector('[aria-pressed="true"]');
+    if (!chosen) return;
+    const left = chosen.offsetLeft;
+    const right = left + chosen.offsetWidth;
+    if (left < strip.scrollLeft || right > strip.scrollLeft + strip.clientWidth) {
+      strip.scrollLeft = left - (strip.clientWidth - chosen.offsetWidth) / 2;
+    }
+  },
   copy: (text) => navigator.clipboard.writeText(text),
   download: (text) => {
     const link = document.createElement('a');

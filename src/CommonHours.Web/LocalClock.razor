@@ -1,0 +1,14 @@
+<svg class="dial" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+    <circle cx="24" cy="24" r="22.4" fill="white" stroke="currentColor" stroke-width="1.7" />
+    @for (int tick = 0; tick < 12; tick++)
+    {
+        <path d="M24 4v3" transform="@($"rotate({tick * 30} 24 24)")" stroke="currentColor" stroke-width="1.6" />
+    }
+    <path d="M24 26V13" transform="@Rotation((Start.Hour % 12) * 30 + Start.Minute * 0.5)" stroke="currentColor" stroke-width="3.3" />
+    <path d="M24 27V8" transform="@Rotation(Start.Minute * 6)" stroke="currentColor" stroke-width="2.1" />
+    <circle cx="24" cy="24" r="2.7" fill="#f2571b" />
+</svg>
+@code {
+    [Parameter, EditorRequired] public DateTimeOffset Start { get; set; }
+    private static string Rotation(double degrees) => FormattableString.Invariant($"rotate({degrees} 24 24)");
+}

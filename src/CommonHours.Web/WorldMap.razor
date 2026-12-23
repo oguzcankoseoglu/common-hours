@@ -1,0 +1,35 @@
+<svg class="atlas" viewBox="0 0 860 520" aria-hidden="true" focusable="false">
+    <image href="atlas.svg" x="0" y="0" width="860" height="520" />
+    <path d="@night" fill="#041851" opacity=".29" />
+    @foreach (var location in Positions)
+    {
+        <g transform="@($"translate({location.Point.Coordinates})")">
+            @if (Large) { <title>@location.City</title> }
+            <circle r="@(Large ? 8 : 13)" fill="#ff581c" stroke="#fff" stroke-width="@(Large ? 3 : 5)" />
+        </g>
+    }
+</svg>
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<Office> Offices { get; set; } = null!;
+    [Parameter, EditorRequired] public DateTimeOffset Start { get; set; }
+    [Parameter] public bool Large { get; set; }
+
+    private string night = "";
+    private DateTimeOffset? previous;
+    private IEnumerable<(string City, Atlas.Point Point)> Positions
+    {
+        get
+        {
+            foreach (var office in Offices)
+                if (Atlas.Locate(office.Zone) is { } point)
+                    yield return (PlaceNames.City(office.Zone), point);
+        }
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (previous == Start) return;
+        night = Atlas.NightPath(Start);
+        previous = Start;
+    }
+}
